@@ -1,0 +1,135 @@
+local a = game:GetService("Players")
+local b = game:GetService("ReplicatedStorage")
+local c = a.LocalPlayer
+local d = b:WaitForChild("Events"):WaitForChild("Grab")
+local RunService = game:GetService("RunService")
+
+local e = Instance.new("ScreenGui")
+e.ResetOnSpawn = false
+e.Parent = c:WaitForChild("PlayerGui")
+
+-- Sit Button (on top)
+local sitButton = Instance.new("TextButton")
+sitButton.Size = UDim2.new(0, 140, 0, 50)
+sitButton.Position = UDim2.new(0.9, -70, 0.2, -80) -- above grab button
+sitButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+sitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+sitButton.Font = Enum.Font.SourceSansBold
+sitButton.TextSize = 20
+sitButton.Text = "Sit"
+sitButton.Parent = e
+
+sitButton.MouseButton1Click:Connect(function()
+    local char = c.Character
+    if char and char:FindFirstChild("Humanoid") then
+        char.Humanoid.Sit = true
+    end
+end)
+
+-- Grab Button
+local f = Instance.new("TextButton")
+f.Size = UDim2.new(0, 140, 0, 50)
+f.Position = UDim2.new(0.9, -70, 0.2, -25)
+f.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+f.TextColor3 = Color3.fromRGB(255, 255, 255)
+f.Font = Enum.Font.SourceSansBold
+f.TextSize = 20
+f.Text = "mchaezter grab"
+f.Parent = e
+
+-- Nearest player check
+local function m()
+    local n = c.Character
+    if not n then return end
+
+    local o = n:FindFirstChild("HumanoidRootPart")
+    if not o then return end
+
+    local p = nil
+    local q = math.huge
+
+    for _, r in pairs(a:GetPlayers()) do
+        if r ~= c and r.Character then
+            local s = r.Character:FindFirstChild("HumanoidRootPart")
+            if s then
+                local t = (o.Position - s.Position).Magnitude
+                if t < q and t < 10 then
+                    q = t
+                    p = r
+                end
+            end
+        end
+    end
+
+    return p
+end
+
+-- Reset color
+local function resetCharacterColor(char)
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            part.Color = part.OriginalColor or part.Color
+        end
+    end
+end
+
+-- Highlight red
+local function highlightCharacterRed(char)
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            if not part:FindFirstChild("OriginalColor") then
+                local origColor = Instance.new("Color3Value")
+                origColor.Name = "OriginalColor"
+                origColor.Value = part.Color
+                origColor.Parent = part
+            end
+            part.Color = Color3.fromRGB(255, 0, 0)
+        end
+    end
+end
+
+-- Grab function
+local function u()
+    local v = m()
+    if v and v.Character then
+        local w = v.Character:FindFirstChild("Head")
+        if w then
+            local x = {
+                [1] = w,
+                [2] = "Grab",
+                [3] = w.Position,
+                [4] = w.CFrame
+            }
+            d:FireServer(unpack(x))
+        end
+    end
+end
+
+f.MouseButton1Click:Connect(u)
+
+local playersHighlighted = {}
+
+RunService.Heartbeat:Connect(function()
+    local n = c.Character
+    if not n then return end
+
+    local o = n:FindFirstChild("HumanoidRootPart")
+    if not o then return end
+
+    for _, player in pairs(a:GetPlayers()) do
+        if player ~= c and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local distance = (o.Position - player.Character.HumanoidRootPart.Position).Magnitude
+            if distance < 10 then
+                if not playersHighlighted[player] then
+                    highlightCharacterRed(player.Character)
+                    playersHighlighted[player] = true
+                end
+            else
+                if playersHighlighted[player] then
+                    resetCharacterColor(player.Character)
+                    playersHighlighted[player] = nil
+                end
+            end
+        end
+    end
+end)
